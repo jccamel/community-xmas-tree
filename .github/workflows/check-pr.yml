@@ -5,6 +5,8 @@ name: Check ornament PR
 # that checks out, installs or runs code from the PR here — the PR's files are only read
 # as data through the GitHub API by scripts/check-pr.js.
 # "Ornament rules" is the required status check for `main`.
+# GitHub blocks pull_request_target on public repos unless an Actions policy allows it:
+# if this workflow ends in "startup failure", see "For maintainers" in CONTRIBUTING.md.
 #
 # Auto-merge can be paused without touching code: set the repository variable
 # AUTO_MERGE=off (Settings → Secrets and variables → Actions → Variables).

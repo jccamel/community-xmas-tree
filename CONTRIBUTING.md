@@ -123,6 +123,18 @@ The PR checks are split on purpose:
 Recommended repository settings:
 
 - **Bot token.** GitHub's own Actions bot cannot bypass a ruleset on a personal repository, so `update-tree.yml` pushes the regenerated tree with `TREE_BOT_TOKEN`: a [fine-grained token](https://github.com/settings/personal-access-tokens/new) of a repository admin, limited to this repository, with **Contents: Read and write** only. Save it in *Settings → Secrets and variables → Actions*. Renew it before it expires; when it is missing or expired, "Update tree" fails with a clear error and the tree simply isn't redrawn until it's fixed.
+- **Allow `pull_request_target` for the ornament check.** Since December 2026 GitHub blocks `pull_request_target` on public repositories unless an Actions policy allows it. Without one, "Check ornament PR" ends in **startup failure** with no jobs, cannot be re-run, and every PR stays unmerged (the reason only shows on the run's web page). Create a repository Actions policy that allows just that event for just that workflow, so every other workflow stays restricted:
+
+  ```bash
+  cat > policy.json <<'EOF'
+  {"name": "Trusted ornament check (pull_request_target)", "enforcement": "active",
+   "conditions": {"workflow_path": {"include": [".github/workflows/check-pr.yml"], "exclude": []}},
+   "rules": [{"type": "restrict_action_events", "parameters": {"allowed_events": ["pull_request_target"]}}]}
+  EOF
+  gh api -X POST -H "X-GitHub-Api-Version: 2026-03-10" repos/OWNER/REPO/actions/policies --input policy.json
+  ```
+
+  It is listed under *Settings → Actions*. After fixing it, close and reopen any stuck PR to run the check again.
 - **GitHub Pages.** *Settings → Pages → Build and deployment → Source: GitHub Actions*. `pages.yml` then publishes the interactive pixel tree every time it is redrawn (or when `site/` changes).
 - *Settings → Actions → General → Fork pull request workflows*: require approval for first-time contributors.
 - Protect `main` with a ruleset: block deletions and force pushes, require a pull request (0 approvals, code-owner review) and the "Ornament rules" check, and let the *Repository admin* role bypass it (that is what lets the bot token push).
